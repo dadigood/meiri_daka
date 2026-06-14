@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日习惯</title>
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background:#faf6f0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+  color:#4a4a4a; min-height:100vh; padding:24px 16px 40px;
+}
+.container { max-width:480px; margin:0 auto; }
+
+/* header */
+header { text-align:center; padding:12px 0 20px; }
+header h1 { font-size:26px; font-weight:600; color:#4a4a4a; letter-spacing:2px; }
+header h1 .icon { margin-right:4px; }
+header .date { font-size:14px; color:#b0a090; margin-top:4px; }
+
+/* progress */
+.progress-card {
+  background:#fff; border-radius:16px; padding:20px 24px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.05); margin-bottom:20px;
+  display:flex; align-items:center; gap:16px;
+}
+.progress-ring {
+  width:56px; height:56px; flex-shrink:0; position:relative;
+}
+.progress-ring svg { transform:rotate(-90deg); display:block; }
+.progress-ring .bg { fill:none; stroke:#f0e8e0; stroke-width:5; }
+.progress-ring .fg {
+  fill:none; stroke:#7ec8a0; stroke-width:5; stroke-linecap:round;
+  transition:stroke-dashoffset 0.4s ease; stroke-dasharray:138.23;
+}
+.progress-ring .center {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:20px; font-weight:600; color:#7ec8a0;
+}
+.progress-info { flex:1; }
+.progress-info .label { font-size:14px; color:#b0a090; margin-bottom:4px; }
+.progress-info .count { font-size:22px; font-weight:600; color:#4a4a4a; }
+.progress-info .count em { font-style:normal; color:#7ec8a0; }
+.progress-bar-track {
+  background:#f0e8e0; border-radius:6px; height:8px; overflow:hidden; margin-top:8px;
+}
+.progress-bar-fill {
+  height:100%; background:linear-gradient(90deg,#7ec8a0,#a8d5a2);
+  border-radius:6px; transition:width 0.4s ease;
+}
+
+/* tabs */
+.view-tabs {
+  display:flex; background:#f0e8e0; border-radius:10px; padding:3px; margin-bottom:16px;
+}
+.view-tabs button {
+  flex:1; border:none; background:transparent; padding:8px 12px;
+  border-radius:8px; font-size:14px; font-weight:500; cursor:pointer;
+  transition:all .2s; color:#8a7a6a; font-family:inherit;
+}
+.view-tabs button.active { background:#fff; color:#4a4a4a; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+.view-tabs button:active { transform:scale(.96); }
+
+/* views */
+.view { display:none; }
+.view.active { display:block; }
+
+/* habit list */
+.habit-list {
+  background:#fff; border-radius:16px; box-shadow:0 2px 12px rgba(0,0,0,.05);
+  overflow:hidden; margin-bottom:16px;
+}
+.habit-item {
+  display:flex; align-items:center; padding:14px 16px;
+  border-bottom:1px solid #f0e8e0; gap:12px; transition:background .15s;
+}
+.habit-item:last-child { border-bottom:none; }
+.habit-item:hover { background:#fdfaf5; }
+
+.habit-checkbox {
+  width:26px; height:26px; border-radius:50%; border:2px solid #d0c8b8;
+  cursor:pointer; display:flex; align-items:center; justify-content:center;
+  transition:all .25s; flex-shrink:0;
+}
+.habit-checkbox.checked { background:#7ec8a0; border-color:#7ec8a0; }
+.habit-checkbox svg { width:14px; height:14px; opacity:0; transition:opacity .2s; }
+.habit-checkbox.checked svg { opacity:1; }
+
+.habit-name { flex:1; font-size:16px; font-weight:500; transition:color .2s; }
+.habit-name.done { color:#b0a090; text-decoration:line-through; }
+
+.delete-btn {
+  width:34px; height:34px; border:none; background:transparent; color:#d0c8b8;
+  font-size:20px; cursor:pointer; border-radius:50%; display:flex;
+  align-items:center; justify-content:center; transition:all .2s; flex-shrink:0;
+}
+.delete-btn:hover { background:#fdf0f0; color:#e07a7a; }
+.delete-btn:active { transform:scale(.9); }
+
+.habit-empty {
+  text-align:center; padding:40px 20px; color:#b0a090; font-size:15px; line-height:1.8;
+}
+
+/* add habit */
+.add-habit { display:flex; gap:8px; }
+.add-habit input {
+  flex:1; border:2px solid #e8e0d0; border-radius:12px; padding:12px 16px;
+  font-size:15px; outline:none; background:#fff; transition:border-color .2s;
+  font-family:inherit;
+}
+.add-habit input:focus { border-color:#7ec8a0; }
+.add-habit input::placeholder { color:#c0b8a8; }
+.add-habit button {
+  padding:12px 20px; background:#7ec8a0; color:#fff; border:none;
+  border-radius:12px; font-size:15px; font-weight:500; cursor:pointer;
+  transition:background .2s,transform .15s; white-space:nowrap; font-family:inherit;
+}
+.add-habit button:hover { background:#6db88f; }
+.add-habit button:active { transform:scale(.96); }
+
+/* calendar */
+.calendar-card {
+  background:#fff; border-radius:16px; padding:16px;
+  box-shadow:0 2px 12px rgba(0,0,0,.05);
+}
+.calendar-header {
+  display:flex; align-items:center; justify-content:space-between; padding:4px 0 12px;
+}
+.calendar-header .month-label { font-size:18px; font-weight:600; }
+.calendar-nav {
+  background:transparent; border:none; font-size:18px; cursor:pointer;
+  padding:8px 10px; border-radius:8px; transition:background .2s;
+  color:#8a7a6a; line-height:1;
+}
+.calendar-nav:hover { background:#f0e8e0; }
+.calendar-nav:active { transform:scale(.9); }
+
+.calendar-weekdays {
+  display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-bottom:4px;
+}
+.calendar-weekdays .wd {
+  text-align:center; font-size:12px; font-weight:600; color:#b0a090; padding:4px 0;
+}
+.calendar-weekdays .wd:first-child,
+.calendar-weekdays .wd:last-child { color:#d0c0b0; }
+
+.calendar-days {
+  display:grid; grid-template-columns:repeat(7,1fr); gap:4px;
+}
+.calendar-day {
+  background:#faf8f5; border-radius:8px; padding:5px 4px; min-height:52px;
+  position:relative; cursor:default; transition:background .15s;
+}
+.calendar-day.empty { background:transparent; min-height:0; }
+.calendar-day.today { border:2px solid #f4a261; background:#fff5ed; }
+.calendar-day.has-records { background:#fdf8f0; }
+.calendar-day.other-month { opacity:.25; }
+.day-number { font-size:13px; font-weight:600; color:#4a4a4a; margin-bottom:2px; }
+.calendar-day.other-month .day-number { color:#c0b8a8; }
+.day-habits { font-size:9px; color:#8a7a6a; line-height:1.35; }
+.day-habits span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.day-habits .more { color:#f4a261; font-weight:500; margin-top:1px; }
+
+/* responsive tweaks */
+@media (max-width:400px) {
+  body { padding:16px 12px 32px; }
+  .calendar-day { min-height:44px; padding:4px 3px; }
+  .day-habits { font-size:8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1><span class="icon">☀️</span>每日习惯</h1>
+    <div class="date" id="dateDisplay"></div>
+  </header>
+
+  <!-- progress -->
+  <div class="progress-card">
+    <div class="progress-ring">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle class="bg" cx="28" cy="28" r="22"/>
+        <circle class="fg" id="progressCircle" cx="28" cy="28" r="22" stroke-dashoffset="138.23"/>
+      </svg>
+      <div class="center" id="progressPercent">0%</div>
+    </div>
+    <div class="progress-info">
+      <div class="label">今日完成</div>
+      <div class="count">已完成 <em id="progressDone">0</em> / <span id="progressTotal">0</span></div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="progressBar" style="width:0"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- tabs -->
+  <div class="view-tabs">
+    <button class="active" data-view="today">📋 今日</button>
+    <button data-view="calendar">📅 日历</button>
+  </div>
+
+  <!-- today view -->
+  <div id="todayView" class="view active">
+    <div class="habit-list" id="habitList"></div>
+    <div class="add-habit">
+      <input id="habitInput" type="text" placeholder="添加新习惯…" maxlength="20">
+      <button id="addBtn">添加</button>
+    </div>
+  </div>
+
+  <!-- calendar view -->
+  <div id="calendarView" class="view">
+    <div class="calendar-card">
+      <div class="calendar-header">
+        <button class="calendar-nav" id="prevMonth">◀</button>
+        <span class="month-label" id="monthLabel"></span>
+        <button class="calendar-nav" id="nextMonth">▶</button>
+      </div>
+      <div class="calendar-weekdays">
+        <div class="wd">日</div><div class="wd">一</div><div class="wd">二</div>
+        <div class="wd">三</div><div class="wd">四</div><div class="wd">五</div><div class="wd">六</div>
+      </div>
+      <div class="calendar-days" id="calendarDays"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { habits: [], records: {} };
+let calMonth = new Date().getMonth();
+let calYear = new Date().getFullYear();
+
+const CIRCUMFERENCE = 138.23;
+
+/* ── helpers ── */
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function todayCN() {
+  const d = new Date();
+  return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日';
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function dateStr(y,m,d) { return y + '-' + pad(m+1) + '-' + pad(d); }
+
+/* ── API ── */
+async function loadData() {
+  try {
+    const r = await fetch('/api/data');
+    state = await r.json();
+    if (!state.habits) state.habits = [];
+    if (!state.records) state.records = {};
+  } catch(e) {
+    console.error('加载数据失败', e);
+  }
+  render();
+}
+async function saveData() {
+  try {
+    await fetch('/api/data', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(state)
+    });
+  } catch(e) { console.error('保存失败', e); }
+}
+
+/* ── actions ── */
+function toggleHabit(name) {
+  const t = todayStr();
+  if (!state.records[t]) state.records[t] = {};
+  state.records[t][name] = !state.records[t][name];
+  saveData().then(render);
+}
+function addHabit(name) {
+  name = name.trim();
+  if (!name) return;
+  if (state.habits.includes(name)) return;
+  state.habits.push(name);
+  saveData().then(render);
+}
+function deleteHabit(name) {
+  if (!confirm('删除 "' + name + '" 吗？\n相关打卡记录也会被清除。')) return;
+  state.habits = state.habits.filter(h => h !== name);
+  for (const d in state.records) delete state.records[d][name];
+  saveData().then(render);
+}
+
+/* ── renderers ── */
+function render() {
+  renderHeader();
+  renderProgress();
+  renderHabits();
+}
+
+function renderHeader() {
+  document.getElementById('dateDisplay').textContent = todayCN() + ' 星期' + '日一二三四五六'[new Date().getDay()];
+}
+
+function renderProgress() {
+  const t = todayStr();
+  const rec = state.records[t] || {};
+  const done = state.habits.filter(h => rec[h]).length;
+  const total = state.habits.length;
+  const pct = total > 0 ? done/total : 0;
+
+  document.getElementById('progressDone').textContent = done;
+  document.getElementById('progressTotal').textContent = total;
+  document.getElementById('progressPercent').textContent = Math.round(pct*100) + '%';
+  document.getElementById('progressBar').style.width = (pct*100) + '%';
+
+  const circle = document.getElementById('progressCircle');
+  circle.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+}
+
+function renderHabits() {
+  const el = document.getElementById('habitList');
+  const t = todayStr();
+  const rec = state.records[t] || {};
+
+  if (state.habits.length === 0) {
+    el.innerHTML = '<div class="habit-empty">✨ 还没有习惯<br>在下方添加一个吧</div>';
+    return;
+  }
+
+  el.innerHTML = state.habits.map(h => {
+    const checked = rec[h] || false;
+    return '<div class="habit-item" data-habit="' + escAttr(h) + '">'
+      + '<div class="habit-checkbox' + (checked?' checked':'') + '" data-action="toggle">'
+      + '<svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6L5 8.5L9.5 3" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      + '</div>'
+      + '<span class="habit-name' + (checked?' done':'') + '">' + escHtml(h) + '</span>'
+      + '<button class="delete-btn" data-action="delete">✕</button>'
+      + '</div>';
+  }).join('');
+}
+
+function escAttr(s) { return s.replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function escHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function renderCalendar() {
+  document.getElementById('monthLabel').textContent = calYear + '年' + (calMonth+1) + '月';
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const today = todayStr();
+
+  // collect completed habit names per day for this month
+  const monthKey = calYear + '-' + pad(calMonth+1);
+  const byDate = {};
+  for (const [date, habits] of Object.entries(state.records)) {
+    if (!date.startsWith(monthKey)) continue;
+    const dayNum = parseInt(date.split('-')[2], 10);
+    if (isNaN(dayNum)) continue;
+    const done = Object.entries(habits).filter(([,v]) => v).map(([h]) => h);
+    if (done.length > 0) byDate[dayNum] = done;
+  }
+
+  const grid = document.getElementById('calendarDays');
+  let html = '';
+  // empty cells
+  for (let i = 0; i < firstDay; i++) {
+    html += '<div class="calendar-day empty"></div>';
+  }
+  // day cells
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = dateStr(calYear, calMonth, d);
+    const isToday = ds === today;
+    const habits = byDate[d] || [];
+    const hasRec = habits.length > 0;
+    const classes = ['calendar-day'];
+    if (isToday) classes.push('today');
+    if (hasRec) classes.push('has-records');
+
+    let habitsHtml = '';
+    if (hasRec) {
+      const shown = habits.slice(0, 3);
+      habitsHtml = '<div class="day-habits">'
+        + shown.map(h => '<span>✓ ' + escHtml(h) + '</span>').join('')
+        + (habits.length > 3 ? '<span class="more">+ ' + (habits.length-3) + '</span>' : '')
+        + '</div>';
+    }
+
+    html += '<div class="' + classes.join(' ') + '">'
+      + '<div class="day-number">' + d + '</div>'
+      + habitsHtml
+      + '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+/* ── view switching ── */
+let currentView = 'today';
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll('.view-tabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.getElementById('todayView').classList.toggle('active', view === 'today');
+  document.getElementById('calendarView').classList.toggle('active', view === 'calendar');
+  if (view === 'calendar') {
+    calMonth = new Date().getMonth();
+    calYear = new Date().getFullYear();
+    renderCalendar();
+  }
+}
+
+/* ── events ── */
+document.addEventListener('DOMContentLoaded', () => {
+  loadData();
+
+  // view tabs
+  document.querySelectorAll('.view-tabs button').forEach(btn => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  // habit list delegation
+  document.getElementById('habitList').addEventListener('click', e => {
+    const item = e.target.closest('.habit-item');
+    if (!item) return;
+    const habit = item.dataset.habit;
+    const action = e.target.closest('[data-action]')?.dataset.action;
+    if (action === 'toggle') toggleHabit(habit);
+    if (action === 'delete') deleteHabit(habit);
+  });
+
+  // add habit
+  document.getElementById('addBtn').addEventListener('click', () => {
+    const inp = document.getElementById('habitInput');
+    addHabit(inp.value);
+    inp.value = '';
+    inp.focus();
+  });
+  document.getElementById('habitInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('addBtn').click();
+  });
+
+  // calendar nav
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+    renderCalendar();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  });
+});
+</script>
+</body>
+</html>
